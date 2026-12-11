@@ -275,6 +275,9 @@ typedef struct {
     usize length;
 } String;
 
+// TODO: make a sort string
+// TODO: make a trim string
+
 // clang-format off
 #if !defined(stringLit)
     #define stringLit(s) (String){(char*)(s), sizeof((s)) - 1} // makes a string from char*
