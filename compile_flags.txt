@@ -1,3 +1,4 @@
 -DDebug
 -DBN_IMPLEMENTATION
 -std=c11
+-I./include

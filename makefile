@@ -1,11 +1,13 @@
 config ?= debug
 
+FOLDER := day1
+
 CC := clang
 CFLAGS := -Wall -Wextra -lm -std=c11
 # DEBUG_FLAGS := -DDEBUG -g -fsanitize=address
 DEBUG_FLAGS := -DDEBUG -g
 RELEASE_FLAGS := -DNDEBUG -O3
-# IFLAGS := -I./vendor/include
+IFLAGS := -I./include
 
 ifeq ($(config), debug)
 	CFLAGS += $(DEBUG_FLAGS)
@@ -22,5 +24,5 @@ run:
 
 build:
 	@-mkdir build
-	$(CC) src/main.c -o build/main.bin $(CFLAGS)
+	$(CC) $(FOLDER)/main.c -o build/main.bin $(IFLAGS) $(CFLAGS)
 
