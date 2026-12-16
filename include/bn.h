@@ -292,6 +292,18 @@ typedef struct {
     #define strFmt(s) (s).length, (s).ptr // to be used with "%.*s" in printf for example
 #endif
 
+#if !defined(strLitAlloc)
+    #define strLitAlloc(s, alloc) ({                                           \
+            String* result = bn_allocPushStruct((alloc), String);              \
+            *result = strLit(s);                                               \
+            result;                                                            \
+        })
+#endif
+
+#if !defined(strClone)
+    #define strClone(src, alloc) bn_strClone((src), (alloc))
+#endif
+
 void bn_strToLower(String* str);
 void bn_strToUpper(String* str);
 String bn_strToLowerBuf(String src, char* buf, usize cap);
@@ -888,6 +900,9 @@ typedef enum {
 
 FILE* bn_fileOpen(String path, BN_FileMode mode);
 void bn_fileClose(FILE* file);
+
+String* bn_strAlloc(const char* ptr, usize length, BN_Allocator* alloc);
+String* bn_strClone(String src, BN_Allocator* alloc);
 
 // ----------------------------------------------------------------------------
 // init BN_IMPLEMENTATION
@@ -2213,7 +2228,7 @@ FILE* bn_fileOpen(String path, BN_FileMode mode) {
     f_ptr = fopen(path.ptr, file_mode);
 #endif
 
-    if(f_ptr == NULL) {
+    if (f_ptr == NULL) {
         bn_logErrorf("Error opening file %s", path.ptr);
         return NULL;
     }
@@ -2223,6 +2238,24 @@ FILE* bn_fileOpen(String path, BN_FileMode mode) {
 
 void bn_fileClose(FILE* file) {
     fclose(file);
+}
+
+inline String* bn_strAlloc(const char* ptr, usize length, BN_Allocator* alloc) {
+    String* str = (String*)bn_allocatorPush(
+        (BN_AllocatorParams){
+            .size = sizeof(String) + length + 1, .non_zero = true
+        },
+        alloc
+    );
+    char* buf = (char*)(str + 1);
+    memcpy(buf, ptr, length);
+    buf[length] = '\0';
+    *str = (String){buf, length};
+    return str;
+}
+
+inline String* bn_strClone(String src, BN_Allocator* alloc) {
+    return bn_strAlloc(src.ptr, src.length, alloc);
 }
 
 #endif

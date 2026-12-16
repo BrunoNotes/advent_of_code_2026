@@ -52,14 +52,12 @@ static int cmpString(const void* a, const void* b) {
 }
 
 u64 getRearrengedDistance(String program, BN_Allocator* allocator) {
-    char* buf = bn_allocPushArray(allocator, char, program.length + 1);
-    memcpy(buf, program.ptr, program.length);
-    buf[program.length] = '\0';
+    String* program_2 = strClone(program, allocator);
 
-    qsort(buf, program.length, sizeof(char), cmpString);
-    u64 result = getDistanceTravel((String){buf, program.length});
+    qsort(program_2->ptr, program_2->length, sizeof(char), cmpString);
+    u64 result = getDistanceTravel(*program_2);
 
-    bn_allocatorFree(allocator, buf);
+    bn_allocatorFree(allocator, program_2);
     return result;
 }
 
