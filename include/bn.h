@@ -261,11 +261,16 @@ typedef ptrdiff_t isize;
 
 // clang-format on
 
+char bn_charToLower(char c);
+char bn_charToUpper(char c);
+b8 bn_charIsSpace(char c);
+b8 bn_charIsDigit(char c);
+
 #if 0 // Example
 void string_example(void) {
-    String name = stringLit("bn.h");
+    String name = strLit("bn.h");
 
-    bn_logInfof("%.*s", stringFmt(name));
+    bn_logInfof("%.*s", strFmt(name));
     assert(name.length == 4);
 }
 #endif
@@ -279,12 +284,15 @@ typedef struct {
 // TODO: make a trim string
 
 // clang-format off
-#if !defined(stringLit)
-    #define stringLit(s) (String){(char*)(s), sizeof((s)) - 1} // makes a string from char*
+#if !defined(strLit)
+    #define strLit(s) (String){(char*)(s), sizeof((s)) - 1} // makes a string from char*
 #endif
-#if !defined(stringFmt)
-    #define stringFmt(s) (s).length, (s).ptr // to be used with "%.*s" in printf for example
+#if !defined(strFmt)
+    #define strFmt(s) (s).length, (s).ptr // to be used with "%.*s" in printf for example
 #endif
+
+void bn_strToLower(String* str);
+void bn_strToUpper(String* str);
 
 #if !defined(byte)
     #define byte 1
@@ -599,7 +607,7 @@ void array_example(BN_Allocator* arena) {
 }
 #endif
 
-// based on gb_array (gn.h)
+// based on gb_array (gb.h)
 typedef struct {
     BN_Allocator* allocator;
     usize length;
@@ -775,7 +783,7 @@ void string_builder_example(BN_Allocator* arena) {
     }
 
     String line = bn_stringBuilderToString(&sb);
-    bn_logInfof("%.*s", stringFmt(line)); // "0 1 2 3 4 5 6 7 8 9 "
+    bn_logInfof("%.*s", strFmt(line)); // "0 1 2 3 4 5 6 7 8 9 "
 
     bn_arrayFree(sb);
 }
@@ -812,7 +820,7 @@ void hash_table_example(BN_Allocator* arena) {
     i32 width = 800, height = 600;
 
     bn_htAppend(&settings, "width", &width, arena); // literal keys via macros
-    bn_hashTableAppend(&settings, stringLit("height"), &height, arena);
+    bn_hashTableAppend(&settings, strLit("height"), &height, arena);
 
     i32* found = bn_htGet(&settings, "width");
     if (found != NULL) {
@@ -859,11 +867,11 @@ void bn_hashTableAppend(
 // clang-format off
 #if !defined(bn_htAppend)
     #define bn_htAppend(ht, key, value, allocator)                             \
-        bn_hashTableAppend(ht, stringLit(key), (void*)value, (allocator))
+        bn_hashTableAppend(ht, strLit(key), (void*)value, (allocator))
 #endif
 
 #if !defined(bn_htGet)
-    #define bn_htGet(ht, key) bn_hashTableGet(ht, stringLit(key))
+    #define bn_htGet(ht, key) bn_hashTableGet(ht, strLit(key))
 #endif
 // clang-format on
 
@@ -872,6 +880,46 @@ void bn_hashTableAppend(
 // ----------------------------------------------------------------------------
 
 #if defined(BN_IMPLEMENTATION)
+
+inline char bn_charToLower(char c) {
+    if (c >= 'A' && c <= 'Z')
+        return 'a' + (c - 'A');
+    return c;
+}
+
+inline char bn_charToUpper(char c) {
+    if (c >= 'a' && c <= 'z')
+        return 'A' + (c - 'a');
+    return c;
+}
+
+inline b8 bn_charIsSpace(char c) {
+    if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' ||
+        c == '\v')
+        return true;
+    return false;
+}
+
+inline b8 bn_charIsDigit(char c) {
+    if (c >= '0' && c <= '9')
+        return true;
+    return false;
+}
+
+inline void bn_strToLower(String* str) {
+    if (!str->ptr)
+        return;
+    while (*str->ptr) {
+        *str->ptr = bn_charToLower(*str->ptr);
+        str->ptr++;
+    }
+}
+
+inline void bn_strToUpper(String* str) {
+    for(usize i = 0; i < str->length; i++) {
+        str->ptr[i] = bn_charToUpper(str->ptr[i]);
+    }
+}
 
 // clang-format off
 #if !defined(BN_ANSI_ESC)
