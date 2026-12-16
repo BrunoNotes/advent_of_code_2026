@@ -3,11 +3,16 @@ config ?= debug
 FOLDER := day2
 
 CC := clang
-CFLAGS := -Wall -Wextra -lm -std=c11
-DEBUG_FLAGS := -DDEBUG -g -fsanitize=address
-# DEBUG_FLAGS := -DDEBUG -g
+CFLAGS := -Wall -Wextra -std=c11
+DEBUG_FLAGS := -DDEBUG -g
 RELEASE_FLAGS := -DNDEBUG -O3
 IFLAGS := -I./include
+
+ifeq ($(OS),Windows_NT)
+else
+	CFLAGS += -lm
+	DEBUG_FLAGS += -fsanitize=address
+endif
 
 ifeq ($(config), debug)
 	CFLAGS += $(DEBUG_FLAGS)
