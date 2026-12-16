@@ -113,6 +113,7 @@ extern "C" {
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <errno.h>
 
 // clang-format off
 #if defined(BN_PLATFORM_WINDOWS)
@@ -293,6 +294,8 @@ typedef struct {
 
 void bn_strToLower(String* str);
 void bn_strToUpper(String* str);
+String bn_strToLowerBuf(String src, char* buf, usize cap);
+String bn_strToUpperBuf(String src, char* buf, usize cap);
 
 #if !defined(byte)
     #define byte 1
@@ -875,6 +878,17 @@ void bn_hashTableAppend(
 #endif
 // clang-format on
 
+b8 bn_mkdirIfNotExists(String path);
+
+typedef enum {
+    BN_FileMode_Read,
+    BN_FileMode_Write,
+    BN_FileMode_Append,
+} BN_FileMode;
+
+FILE* bn_fileOpen(String path, BN_FileMode mode);
+void bn_fileClose(FILE* file);
+
 // ----------------------------------------------------------------------------
 // init BN_IMPLEMENTATION
 // ----------------------------------------------------------------------------
@@ -909,16 +923,31 @@ inline b8 bn_charIsDigit(char c) {
 inline void bn_strToLower(String* str) {
     if (!str->ptr)
         return;
-    while (*str->ptr) {
-        *str->ptr = bn_charToLower(*str->ptr);
-        str->ptr++;
+    for (usize i = 0; i < str->length; i++) {
+        str->ptr[i] = bn_charToLower(str->ptr[i]);
     }
 }
 
 inline void bn_strToUpper(String* str) {
-    for(usize i = 0; i < str->length; i++) {
+    for (usize i = 0; i < str->length; i++) {
         str->ptr[i] = bn_charToUpper(str->ptr[i]);
     }
+}
+
+inline String bn_strToLowerBuf(String src, char* buf, usize cap) {
+    usize n = src.length < cap - 1 ? src.length : cap - 1;
+    for (usize i = 0; i < n; i++)
+        buf[i] = bn_charToLower(src.ptr[i]);
+    buf[n] = '\0';
+    return (String){buf, n};
+}
+
+inline String bn_strToUpperBuf(String src, char* buf, usize cap) {
+    usize n = src.length < cap - 1 ? src.length : cap - 1;
+    for (usize i = 0; i < n; i++)
+        buf[i] = bn_charToUpper(src.ptr[i]);
+    buf[n] = '\0';
+    return (String){buf, n};
 }
 
 // clang-format off
@@ -2138,6 +2167,62 @@ void bn_hashTableAppend(
         table->length++;
     }
     table->items[idx].value = value;
+}
+
+b8 bn_mkdirIfNotExists(String path) {
+#if defined(BN_PLATFORM_WINDOWS)
+    i32 result = _mkdir(path.ptr);
+#else
+    i32 result = mkdir(path.ptr, 0755);
+#endif
+
+    if (result < 0) {
+        if (errno == EEXIST) {
+            bn_logWarnf("%s already exists", path.ptr);
+            return true;
+        }
+
+        bn_logErrorf("Errors creating %s", path.ptr);
+        return false;
+    }
+
+    return true;
+}
+
+FILE* bn_fileOpen(String path, BN_FileMode mode) {
+    char* file_mode;
+
+    switch (mode) {
+    case BN_FileMode_Read:
+        file_mode = "r";
+        break;
+    case BN_FileMode_Write:
+        file_mode = "w";
+        break;
+    case BN_FileMode_Append:
+        file_mode = "a";
+        break;
+    default:
+        return NULL;
+    }
+
+    FILE* f_ptr;
+#if defined(BN_PLATFORM_WINDOWS)
+    fopen_s(&f_ptr, path.ptr, file_mode);
+#else
+    f_ptr = fopen(path.ptr, file_mode);
+#endif
+
+    if(f_ptr == NULL) {
+        bn_logErrorf("Error opening file %s", path.ptr);
+        return NULL;
+    }
+
+    return f_ptr;
+}
+
+void bn_fileClose(FILE* file) {
+    fclose(file);
 }
 
 #endif

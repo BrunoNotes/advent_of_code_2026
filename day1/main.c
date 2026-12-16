@@ -21,13 +21,7 @@ int main(void) {
         .type = BN_AllocatorType_HeapAllocator,
     });
 
-    FILE* file = fopen("day1/input.txt", "r");
-
-    if (file == NULL) {
-        // bn_logInfo("Could not open file");
-        bn_logError("Could not open file");
-        return 1;
-    }
+    FILE* file = bn_fileOpen(strLit("day1/input.txt"), BN_FileMode_Read);
 
     bn_array(i32) numbers = NULL;
     bn_arrayInit(numbers, &allocator);
@@ -83,7 +77,7 @@ int main(void) {
     bn_hashTableFree(&freq, &allocator);
     bn_arrayFree(items);
     bn_arrayFree(numbers);
-    fclose(file);
+    bn_fileClose(file);
     bn_destroyAllocator(&allocator);
     return 0;
 }

@@ -2,7 +2,7 @@
 #include <bn.h>
 
 u64 getDistanceTravel(String program) {
-    String waypoints = stringLit("roygbv");
+    String waypoints = strLit("roygbv");
 
     // bn_logInfof(
     //     "waypoints: %.*s | program: %.*s", stringFmt(waypoints),
@@ -31,7 +31,7 @@ u64 getDistanceTravel(String program) {
 }
 
 u64 getColorDistance(char c) {
-    String waypoints = stringLit("roygbv");
+    String waypoints = strLit("roygbv");
     for (u32 i = 0; i < waypoints.length; i++) {
         if (c == waypoints.ptr[i])
             return i == 0 ? waypoints.length : i;
@@ -68,12 +68,12 @@ int main(void) {
         .type = BN_AllocatorType_HeapAllocator,
     });
 
-    assert(getDistanceTravel(stringLit("obbvb")) == 16);
-    assert(getDistanceTravel(stringLit("roygbv")) == 11);
-    assert(getDistanceTravel(stringLit("vbgyor")) == 30);
-    assert(getDistanceTravel(stringLit("vvvvvv")) == 35);
+    assert(getDistanceTravel(strLit("obbvb")) == 16);
+    assert(getDistanceTravel(strLit("roygbv")) == 11);
+    assert(getDistanceTravel(strLit("vbgyor")) == 30);
+    assert(getDistanceTravel(strLit("vvvvvv")) == 35);
 
-    FILE* file = fopen("day2/input.txt", "r");
+    FILE* file = bn_fileOpen(strLit("day2/input.txt"), BN_FileMode_Read);
 
     if (file == NULL) {
         bn_logError("Could not open file");
@@ -91,13 +91,13 @@ int main(void) {
 
     bn_logInfof("result: %d", getDistanceTravel(program));
 
-    assert(getRearrengedDistance(stringLit("rybryb"), &allocator) == 32);
-    assert(getRearrengedDistance(stringLit("vrvbvg"), &allocator) == 33);
-    assert(getRearrengedDistance(stringLit("groovyyoyo"), &allocator) == 55);
-    assert(getRearrengedDistance(stringLit("roygbvroygbvroygbv"), &allocator) == 103);
+    assert(getRearrengedDistance(strLit("rybryb"), &allocator) == 32);
+    assert(getRearrengedDistance(strLit("vrvbvg"), &allocator) == 33);
+    assert(getRearrengedDistance(strLit("groovyyoyo"), &allocator) == 55);
+    assert(getRearrengedDistance(strLit("roygbvroygbvroygbv"), &allocator) == 103);
 
     bn_logInfof("result 2: %d", getRearrengedDistance(program, &allocator));
 
-    fclose(file);
+    bn_fileClose(file);
     return 0;
 }
